@@ -4,7 +4,7 @@
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-    font-family: "Poppings", sans-serif;
+    font-family: "Poppins", sans-serif;
 }
 
 body {
@@ -17,8 +17,90 @@ body {
     color: white;
 }
 
+body {
+    gap: 12px;
+    padding: 16px;
+    overscroll-behavior: none;
+}
+
+.board {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* the canvas keeps its 600x600 drawing size; CSS scales it to fit any screen */
 canvas {
     background-color: #111;
+    width: min(600px, 92vw, 62vh);
+    height: auto;
+    aspect-ratio: 1;
+    touch-action: none;
+    border-radius: 6px;
+}
+
+.scores {
+    display: flex;
+    align-items: flex-end;
+    gap: 32px;
+}
+
+.best {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: 1rem;
+    opacity: 0.7;
+}
+
+.best--value {
+    font-weight: 700;
+    font-size: 2rem;
+}
+
+.hint {
+    font-size: 0.85rem;
+    opacity: 0.6;
+    text-align: center;
+}
+
+.pad {
+    display: none;
+    grid-template-columns: repeat(3, 64px);
+    grid-template-rows: repeat(2, 56px);
+    gap: 8px;
+}
+
+.pad button {
+    border: none;
+    border-radius: 14px;
+    background: #2a2a2a;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.pad button:active { background: #444; }
+.pad .material-symbols-outlined { font-size: 36px; }
+.pad [data-dir="up"]    { grid-column: 2; grid-row: 1; }
+.pad [data-dir="left"]  { grid-column: 1; grid-row: 2; }
+.pad [data-dir="down"]  { grid-column: 2; grid-row: 2; }
+.pad [data-dir="right"] { grid-column: 3; grid-row: 2; }
+
+/* show the pad on touch devices only */
+@media (pointer: coarse) {
+    .pad { display: grid; }
+}
+
+@media (max-width: 480px) {
+    .score { font-size: 1.2rem; }
+    .score--value { font-size: 3rem; }
+    .game-over { font-size: 2.2rem; }
 }
 
 .score {

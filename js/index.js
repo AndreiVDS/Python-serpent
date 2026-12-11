@@ -6,7 +6,16 @@ const finalScore = document.querySelector(".final-score > span")
 const menu = document.querySelector(".menu-screen")
 const buttonPlay = document.querySelector(".btn-play")
 
-const audio = new Audio("../assets/audio.mp3")
+const audio = new Audio("./assets/audio.mp3")
+const best = document.querySelector(".best--value")
+
+const readBest = () => {
+    try { return +localStorage.getItem("snake-best") || 0 } catch { return 0 }
+}
+const saveBest = (value) => {
+    try { localStorage.setItem("snake-best", value) } catch {}
+}
+best.innerText = readBest()
 
 const size = 30
 
@@ -41,7 +50,8 @@ const food = {
     color: randomColor()
 }
 
-let direction, loopId
+// nextDirection is applied once per tick, so two quick key presses can't reverse the snake into itself
+let direction, nextDirection, loopId
 
 const drawFood = () => {
     const { x, y, color } = food
@@ -65,7 +75,15 @@ const drawSnake = () => {
     })
 }
 
+const opposite = { up: "down", down: "up", left: "right", right: "left" }
+
+const turn = (newDirection) => {
+    if (menu.style.display == "flex") return
+    if (newDirection != opposite[direction]) nextDirection = newDirection
+}
+
 const moveSnake = () => {
+    if (nextDirection) direction = nextDirection
     if (!direction) return
 
     const head = snake[snake.length - 1]
@@ -112,7 +130,8 @@ const chackEat = () => {
     if (head.x == food.x && head.y == food.y) {
         incrementScore()
         snake.push(head)
-        audio.play()
+        audio.currentTime = 0
+        audio.play().catch(() => {})
 
         let x = randomPosition()
         let y = randomPosition()
@@ -147,6 +166,12 @@ const checkCollision = () => {
 
 const gameOver = () => {
     direction = undefined
+    nextDirection = undefined
+
+    if (+score.innerText > readBest()) {
+        saveBest(+score.innerText)
+        best.innerText = score.innerText
+    }
 
     menu.style.display = "flex"
     finalScore.innerText = score.innerText
@@ -171,28 +196,53 @@ const gameLoop = () => {
 
 gameLoop()
 
-document.addEventListener("keydown", ({ key }) => {
-    if (key == "ArrowRight" && direction != "left") {
-        direction = "right"
-    }
+const keyMap = {
+    ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
+    w: "up", s: "down", a: "left", d: "right",
+}
 
-    if (key == "ArrowLeft" && direction != "right") {
-        direction = "left"
+document.addEventListener("keydown", (event) => {
+    const dir = keyMap[event.key] || keyMap[event.key.toLowerCase()]
+    if (dir) {
+        event.preventDefault() // arrows shouldn't scroll the page
+        turn(dir)
     }
-
-    if (key == "ArrowDown" && direction != "up") {
-        direction = "down"
-    }
-
-    if (key == "ArrowUp" && direction != "down") {
-        direction = "up"
-    }
+    if (event.key == "Enter" && menu.style.display == "flex") restart()
 })
 
-buttonPlay.addEventListener("click", () => {
+// touch: swipe on the board...
+let touchStart = null
+canvas.addEventListener("touchstart", (event) => {
+    const t = event.touches[0]
+    touchStart = { x: t.clientX, y: t.clientY }
+}, { passive: true })
+
+canvas.addEventListener("touchmove", (event) => event.preventDefault(), { passive: false })
+
+canvas.addEventListener("touchend", (event) => {
+    if (!touchStart) return
+    const t = event.changedTouches[0]
+    const dx = t.clientX - touchStart.x
+    const dy = t.clientY - touchStart.y
+    touchStart = null
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return // a tap, not a swipe
+    turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"))
+})
+
+// ...or the on-screen pad
+document.querySelectorAll(".pad button").forEach((button) => {
+    button.addEventListener("pointerdown", (event) => {
+        event.preventDefault()
+        turn(button.dataset.dir)
+    })
+})
+
+const restart = () => {
     score.innerText = "00"
     menu.style.display = "none"
     canvas.style.filter = "none"
 
     snake = [initialPosition]
-})
+}
+
+buttonPlay.addEventListener("click", restart)
